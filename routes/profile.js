@@ -32,7 +32,7 @@ router.get('/me', auth, async (req, res) => {
         'Division, District, Upazila, ProfilePhoto FROM Users WHERE UserID = @UserID'
       );
     if (result.recordset.length === 0) {
-      return res.status(404).json({ message: 'Profile pai nai.' });
+      return res.status(404).json({ message: 'Profile not found.' });
     }
     const u = result.recordset[0];
     res.json({
@@ -50,7 +50,7 @@ router.get('/me', auth, async (req, res) => {
     });
   } catch (err) {
     console.error('Profile me error:', err.message);
-    res.status(500).json({ message: 'Profile ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the profile.' });
   }
 });
 
@@ -60,7 +60,7 @@ router.get('/me', auth, async (req, res) => {
 router.put('/me', auth, async (req, res) => {
   const { fullName, phone, address, occupation, division, district, upazila } = req.body;
   if (!fullName || !fullName.trim()) {
-    return res.status(400).json({ message: 'Full name lagbe.' });
+    return res.status(400).json({ message: 'Full name is required.' });
   }
   try {
     const pool = await getPool();
@@ -84,12 +84,12 @@ router.put('/me', auth, async (req, res) => {
       .query('SELECT UserID, FullName, Email, Role, ProfilePhoto FROM Users WHERE UserID = @UserID');
     const u = updated.recordset[0];
     res.json({
-      message: 'Profile update hoyeche.',
+      message: 'Profile updated.',
       user: { userId: u.UserID, fullName: u.FullName, email: u.Email, role: u.Role, profilePhoto: u.ProfilePhoto },
     });
   } catch (err) {
     console.error('Profile update error:', err.message);
-    res.status(500).json({ message: 'Profile update holo na.' });
+    res.status(500).json({ message: 'Could not update the profile.' });
   }
 });
 
@@ -98,7 +98,7 @@ router.put('/me', auth, async (req, res) => {
 router.put('/me/photo', auth, async (req, res) => {
   const { photo } = req.body;
   if (!photoOk(photo)) {
-    return res.status(400).json({ message: 'Chobi-ta thik na ba beshi boro. Choto chobi dao (JPG/PNG).' });
+    return res.status(400).json({ message: 'The photo is not valid or too large. Please choose a smaller photo (JPG/PNG).' });
   }
   try {
     const pool = await getPool();
@@ -106,10 +106,10 @@ router.put('/me/photo', auth, async (req, res) => {
       .input('UserID', sql.Int, req.user.userId)
       .input('ProfilePhoto', sql.NVarChar(sql.MAX), photo)
       .query('UPDATE Users SET ProfilePhoto = @ProfilePhoto WHERE UserID = @UserID');
-    res.json({ message: 'Profile photo update hoyeche.', profilePhoto: photo });
+    res.json({ message: 'Profile photo updated.', profilePhoto: photo });
   } catch (err) {
     console.error('Profile photo error:', err.message);
-    res.status(500).json({ message: 'Photo update holo na.' });
+    res.status(500).json({ message: 'Could not update the photo.' });
   }
 });
 
@@ -118,10 +118,10 @@ router.put('/me/photo', auth, async (req, res) => {
 router.put('/me/password', auth, async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   if (!currentPassword || !newPassword) {
-    return res.status(400).json({ message: 'Purono ar notun - dui password-i lagbe.' });
+    return res.status(400).json({ message: 'Both current and new passwords are required.' });
   }
   if (newPassword.length < 6) {
-    return res.status(400).json({ message: 'Notun password kom pokkhe 6 okkhor hote hobe.' });
+    return res.status(400).json({ message: 'New password must be at least 6 characters.' });
   }
   try {
     const pool = await getPool();
@@ -129,21 +129,21 @@ router.put('/me/password', auth, async (req, res) => {
       .input('UserID', sql.Int, req.user.userId)
       .query('SELECT PasswordHash FROM Users WHERE UserID = @UserID');
     if (result.recordset.length === 0) {
-      return res.status(404).json({ message: 'Profile pai nai.' });
+      return res.status(404).json({ message: 'Profile not found.' });
     }
     const ok = await bcrypt.compare(currentPassword, result.recordset[0].PasswordHash || '');
     if (!ok) {
-      return res.status(400).json({ message: 'Purono password vul.' });
+      return res.status(400).json({ message: 'Current password is wrong.' });
     }
     const newHash = await bcrypt.hash(newPassword, 10);
     await pool.request()
       .input('UserID', sql.Int, req.user.userId)
       .input('PasswordHash', sql.NVarChar(255), newHash)
       .query('UPDATE Users SET PasswordHash = @PasswordHash WHERE UserID = @UserID');
-    res.json({ message: 'Password bodle geche.' });
+    res.json({ message: 'Password changed.' });
   } catch (err) {
     console.error('Password change error:', err.message);
-    res.status(500).json({ message: 'Password bodlano gelo na.' });
+    res.status(500).json({ message: 'Could not change the password.' });
   }
 });
 

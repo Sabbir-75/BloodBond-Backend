@@ -42,7 +42,7 @@ router.get('/', async (req, res) => {
     res.json(result.recordset.map(mapMember));
   } catch (err) {
     console.error('Team list error:', err.message);
-    res.status(500).json({ message: 'Team list ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the team list.' });
   }
 });
 
@@ -50,14 +50,14 @@ router.get('/', async (req, res) => {
 router.post('/', auth, requireRole('Admin'), async (req, res) => {
   const { fullName, address, university, department, photo, sortOrder } = req.body;
   if (!fullName || !fullName.trim()) {
-    return res.status(400).json({ message: 'Member-er full name lagbe.' });
+    return res.status(400).json({ message: 'Member\'s full name is required.' });
   }
   if (!photoOk(photo)) {
-    return res.status(400).json({ message: 'Chobi-ta thik na ba beshi boro. Choto chobi dao (JPG/PNG).' });
+    return res.status(400).json({ message: 'The photo is not valid or too large. Please choose a smaller photo (JPG/PNG).' });
   }
   const orderNum = Number(sortOrder);
   if (sortOrder !== undefined && sortOrder !== '' && (!Number.isInteger(orderNum))) {
-    return res.status(400).json({ message: 'Sort order ekta sonkha hote hobe.' });
+    return res.status(400).json({ message: 'Sort order must be a number.' });
   }
   try {
     const pool = await getPool();
@@ -72,10 +72,10 @@ router.post('/', auth, requireRole('Admin'), async (req, res) => {
         'INSERT INTO TeamMembers (FullName, Address, University, Department, Photo, SortOrder) ' +
         'OUTPUT INSERTED.MemberID VALUES (@FullName, @Address, @University, @Department, @Photo, @SortOrder)'
       );
-    res.json({ message: 'Team member add hoyeche.', memberId: result.recordset[0].MemberID });
+    res.json({ message: 'Team member added.', memberId: result.recordset[0].MemberID });
   } catch (err) {
     console.error('Add team member error:', err.message);
-    res.status(500).json({ message: 'Team member add holo na.' });
+    res.status(500).json({ message: 'Could not add the team member.' });
   }
 });
 
@@ -83,14 +83,14 @@ router.post('/', auth, requireRole('Admin'), async (req, res) => {
 router.put('/:id', auth, requireRole('Admin'), async (req, res) => {
   const { fullName, address, university, department, photo, sortOrder } = req.body;
   if (!fullName || !fullName.trim()) {
-    return res.status(400).json({ message: 'Member-er full name lagbe.' });
+    return res.status(400).json({ message: 'Member\'s full name is required.' });
   }
   if (!photoOk(photo)) {
-    return res.status(400).json({ message: 'Chobi-ta thik na ba beshi boro. Choto chobi dao (JPG/PNG).' });
+    return res.status(400).json({ message: 'The photo is not valid or too large. Please choose a smaller photo (JPG/PNG).' });
   }
   const orderNum = Number(sortOrder);
   if (sortOrder !== undefined && sortOrder !== '' && (!Number.isInteger(orderNum))) {
-    return res.status(400).json({ message: 'Sort order ekta sonkha hote hobe.' });
+    return res.status(400).json({ message: 'Sort order must be a number.' });
   }
   try {
     const pool = await getPool();
@@ -108,12 +108,12 @@ router.put('/:id', auth, requireRole('Admin'), async (req, res) => {
         'SortOrder = @SortOrder WHERE MemberID = @MemberID'
       );
     if (!result.rowsAffected || result.rowsAffected[0] === 0) {
-      return res.status(404).json({ message: 'Team member pai nai.' });
+      return res.status(404).json({ message: 'Team member not found.' });
     }
-    res.json({ message: 'Team member update hoyeche.' });
+    res.json({ message: 'Team member updated.' });
   } catch (err) {
     console.error('Update team member error:', err.message);
-    res.status(500).json({ message: 'Team member update holo na.' });
+    res.status(500).json({ message: 'Could not update the team member.' });
   }
 });
 
@@ -125,12 +125,12 @@ router.delete('/:id', auth, requireRole('Admin'), async (req, res) => {
       .input('MemberID', sql.Int, Number(req.params.id))
       .query('DELETE FROM TeamMembers WHERE MemberID = @MemberID');
     if (!result.rowsAffected || result.rowsAffected[0] === 0) {
-      return res.status(404).json({ message: 'Team member pai nai.' });
+      return res.status(404).json({ message: 'Team member not found.' });
     }
-    res.json({ message: 'Team member delete hoyeche.' });
+    res.json({ message: 'Team member deleted.' });
   } catch (err) {
     console.error('Delete team member error:', err.message);
-    res.status(500).json({ message: 'Team member delete holo na.' });
+    res.status(500).json({ message: 'Could not delete the team member.' });
   }
 });
 

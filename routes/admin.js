@@ -32,7 +32,7 @@ router.get('/dashboard', async (req, res) => {
     res.json(result.recordset[0]);
   } catch (err) {
     console.error('Dashboard error:', err.message);
-    res.status(500).json({ message: 'Dashboard ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the dashboard.' });
   }
 });
 
@@ -52,22 +52,24 @@ router.get('/donors', async (req, res) => {
     res.json(result.recordset);
   } catch (err) {
     console.error('Admin donors error:', err.message);
-    res.status(500).json({ message: 'Donor list ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the donor list.' });
   }
 });
 
 // Users waiting for approval - newest first. No password column here.
+// NIDNumber + ProfilePhoto are included so the admin can check the NID
+// and call the phone number before approving (donor verification).
 router.get('/users/pending', async (req, res) => {
   try {
     const pool = await getPool();
     const result = await pool.request().query(
-      'SELECT UserID, FullName, Email, Phone, Role, Occupation, Division, District, Upazila, CreatedAt ' +
+      'SELECT UserID, FullName, Email, Phone, Role, Occupation, Division, District, Upazila, NIDNumber, ProfilePhoto, CreatedAt ' +
       'FROM Users WHERE Status = \'Pending\' ORDER BY CreatedAt DESC'
     );
     res.json(result.recordset);
   } catch (err) {
     console.error('Pending users error:', err.message);
-    res.status(500).json({ message: 'Pending user ana gelo na.' });
+    res.status(500).json({ message: 'Could not load pending users.' });
   }
 });
 
@@ -78,10 +80,10 @@ router.put('/users/:id/approve', async (req, res) => {
     await pool.request()
       .input('UserID', sql.Int, Number(req.params.id))
       .execute('sp_ApproveUser');
-    res.json({ message: 'User approve hoyeche.' });
+    res.json({ message: 'User approved.' });
   } catch (err) {
     console.error('Approve user error:', err.message);
-    res.status(500).json({ message: 'Approve holo na.' });
+    res.status(500).json({ message: 'Could not approve.' });
   }
 });
 

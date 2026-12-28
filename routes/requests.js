@@ -16,7 +16,7 @@ const router = express.Router();
 router.post('/', auth, requireRole('Acceptor'), async (req, res) => {
   const { bloodGroup, unitsNeeded, urgency, division, district, upazila, hospitalName, neededByDate } = req.body;
   if (!bloodGroup || !unitsNeeded || !division || !district || !upazila) {
-    return res.status(400).json({ message: 'Blood group, bag, division, district, upazila lagbe.' });
+    return res.status(400).json({ message: 'Blood group, bags, division, district and upazila are required.' });
   }
   try {
     const pool = await getPool();
@@ -33,10 +33,10 @@ router.post('/', auth, requireRole('Acceptor'), async (req, res) => {
     request.output('NewRequestID', sql.Int);
     // sp_CreateBloodRequest (Step 1, 03)
     const result = await request.execute('sp_CreateBloodRequest');
-    res.status(201).json({ message: 'Request pathano hoyeche.', requestId: result.output.NewRequestID });
+    res.status(201).json({ message: 'Request sent.', requestId: result.output.NewRequestID });
   } catch (err) {
     console.error('Create request error:', err.message);
-    res.status(500).json({ message: 'Request pathano gelo na.' });
+    res.status(500).json({ message: 'Could not send the request.' });
   }
 });
 
@@ -50,7 +50,7 @@ router.get('/mine', auth, requireRole('Acceptor'), async (req, res) => {
     res.json(result.recordset);
   } catch (err) {
     console.error('My requests error:', err.message);
-    res.status(500).json({ message: 'Request list ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the request list.' });
   }
 });
 
@@ -62,7 +62,7 @@ router.get('/pending', auth, requireRole('Admin'), async (req, res) => {
     res.json(result.recordset);
   } catch (err) {
     console.error('Pending requests error:', err.message);
-    res.status(500).json({ message: 'Pending request ana gelo na.' });
+    res.status(500).json({ message: 'Could not load pending requests.' });
   }
 });
 
@@ -73,10 +73,10 @@ router.put('/:id/approve', auth, requireRole('Admin'), async (req, res) => {
     await pool.request()
       .input('RequestID', sql.Int, Number(req.params.id))
       .execute('sp_ApproveRequest');
-    res.json({ message: 'Request approve hoyeche.' });
+    res.json({ message: 'Request approved.' });
   } catch (err) {
     console.error('Approve request error:', err.message);
-    res.status(500).json({ message: 'Approve holo na.' });
+    res.status(500).json({ message: 'Could not approve.' });
   }
 });
 
@@ -89,7 +89,7 @@ router.put('/:id/fulfil-from-stock', auth, requireRole('Admin'), async (req, res
     await pool.request()
       .input('RequestID', sql.Int, Number(req.params.id))
       .execute('sp_IssueBloodFromStock');
-    res.json({ message: 'Stock theke blood dewa hoyeche.' });
+    res.json({ message: 'Blood issued from stock.' });
   } catch (err) {
     console.error('Fulfil request error:', err.message);
     // Insufficient stock comes back as a SQL error - show it plainly.

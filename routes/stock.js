@@ -23,7 +23,7 @@ router.get('/', async (req, res) => {
     res.json(result.recordset);
   } catch (err) {
     console.error('Stock error:', err.message);
-    res.status(500).json({ message: 'Stock ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the stock.' });
   }
 });
 

@@ -37,11 +37,33 @@ router.get('/available', async (req, res) => {
       availabilityStatus: d.AvailabilityStatus,
       nextEligibleDate: d.NextEligibleDate,
       isEligible: d.IsEligible,
+      profilePhoto: null,
     }));
+
+    // Merge each donor's profile photo (shown in a circle on the card).
+    // One extra query for all donors; skipped when the list is empty.
+    if (donors.length > 0) {
+      const photoReq = pool.request();
+      const placeholders = donors.map((d, i) => {
+        photoReq.input('id' + i, sql.Int, d.donorId);
+        return '@id' + i;
+      });
+      const photos = await photoReq.query(
+        'SELECT UserID, ProfilePhoto FROM Users WHERE UserID IN (' + placeholders.join(', ') + ')'
+      );
+      const photoById = {};
+      photos.recordset.forEach((r) => {
+        photoById[r.UserID] = r.ProfilePhoto || null;
+      });
+      donors.forEach((d) => {
+        d.profilePhoto = photoById[d.donorId] || null;
+      });
+    }
+
     res.json(donors);
   } catch (err) {
     console.error('Available donors error:', err.message);
-    res.status(500).json({ message: 'Donor list ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the donor list.' });
   }
 });
 
@@ -58,12 +80,12 @@ router.get('/:id/contact', auth, async (req, res) => {
         'AND u.Status = \'Approved\' AND d.AvailabilityStatus IN (\'Yes\', \'NotSure\')'
       );
     if (result.recordset.length === 0) {
-      return res.status(404).json({ message: 'Donor pai nai.' });
+      return res.status(404).json({ message: 'Donor not found.' });
     }
     res.json(result.recordset[0]);
   } catch (err) {
     console.error('Donor contact error:', err.message);
-    res.status(500).json({ message: 'Contact ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the contact.' });
   }
 });
 
@@ -81,12 +103,12 @@ router.get('/me', auth, requireRole('Donor'), async (req, res) => {
         'FROM Users u JOIN Donors d ON d.DonorID = u.UserID WHERE d.DonorID = @DonorID'
       );
     if (result.recordset.length === 0) {
-      return res.status(404).json({ message: 'Donor profile pai nai.' });
+      return res.status(404).json({ message: 'Donor profile not found.' });
     }
     res.json(result.recordset[0]);
   } catch (err) {
     console.error('Donor me error:', err.message);
-    res.status(500).json({ message: 'Profile ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the profile.' });
   }
 });
 
@@ -96,7 +118,7 @@ router.get('/me', auth, requireRole('Donor'), async (req, res) => {
 router.put('/me', auth, requireRole('Donor'), async (req, res) => {
   const { fullName, phone, occupation, division, district, upazila } = req.body;
   if (!fullName || !fullName.trim()) {
-    return res.status(400).json({ message: 'Full name lagbe.' });
+    return res.status(400).json({ message: 'Full name is required.' });
   }
   try {
     const pool = await getPool();
@@ -112,10 +134,10 @@ router.put('/me', auth, requireRole('Donor'), async (req, res) => {
         'UPDATE Users SET FullName = @FullName, Phone = @Phone, Occupation = @Occupation, ' +
         'Division = @Division, District = @District, Upazila = @Upazila WHERE UserID = @UserID'
       );
-    res.json({ message: 'Profile update hoyeche.' });
+    res.json({ message: 'Profile updated.' });
   } catch (err) {
     console.error('Donor profile update error:', err.message);
-    res.status(500).json({ message: 'Profile update holo na.' });
+    res.status(500).json({ message: 'Could not update the profile.' });
   }
 });
 
@@ -124,7 +146,7 @@ router.put('/me', auth, requireRole('Donor'), async (req, res) => {
 router.put('/status', auth, requireRole('Donor'), async (req, res) => {
   const { availabilityStatus, lastDonationDate } = req.body;
   if (!['Yes', 'No', 'NotSure'].includes(availabilityStatus)) {
-    return res.status(400).json({ message: 'Status Yes, No ba NotSure hote hobe.' });
+    return res.status(400).json({ message: 'Status must be Yes, No or NotSure.' });
   }
   try {
     const pool = await getPool();
@@ -134,10 +156,10 @@ router.put('/status', auth, requireRole('Donor'), async (req, res) => {
       .input('AvailabilityStatus', sql.NVarChar(10), availabilityStatus)
       .input('LastDonationDate', sql.Date, lastDonationDate || null)
       .execute('sp_UpdateDonorStatus');
-    res.json({ message: 'Status update hoyeche.' });
+    res.json({ message: 'Status updated.' });
   } catch (err) {
     console.error('Donor status error:', err.message);
-    res.status(500).json({ message: 'Status update holo na.' });
+    res.status(500).json({ message: 'Could not update the status.' });
   }
 });
 

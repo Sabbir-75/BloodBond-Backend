@@ -17,6 +17,7 @@ const adminRoutes = require('./routes/admin');
 const bloodBankRoutes = require('./routes/bloodbanks');
 const profileRoutes = require('./routes/profile');
 const teamRoutes = require('./routes/team');
+const eventRoutes = require('./routes/events');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -31,7 +32,7 @@ app.use(express.json({ limit: '1mb' }));
 
 // Health check - quick test that the server is running (no login needed).
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'BloodBond API cholche.' });
+  res.json({ status: 'ok', message: 'BloodBond API is running.' });
 });
 
 // API routes - each group has its own URL start.
@@ -43,10 +44,11 @@ app.use('/api/admin', adminRoutes);     // admin dashboard + approve user
 app.use('/api/bloodbanks', bloodBankRoutes); // blood banks (login lagbe)
 app.use('/api/profile', profileRoutes);  // nijer profile + chobi + password
 app.use('/api/team', teamRoutes);        // team members (GET public, baki Admin)
+app.use('/api/events', eventRoutes);     // events (GET public, writes Admin only)
 
 // Unknown URL - clear 404 message instead of an HTML page.
 app.use((req, res) => {
-  res.status(404).json({ message: 'Ei URL ta API te nai.' });
+  res.status(404).json({ message: 'This URL does not exist in the API.' });
 });
 
 // Start the server. First connect to the database, then listen.
@@ -55,11 +57,11 @@ async function start() {
   try {
     await getPool();
     app.listen(PORT, () => {
-      console.log('BloodBond API cholche: http://localhost:' + PORT);
+      console.log('BloodBond API is running: http://localhost:' + PORT);
       console.log('Health check: http://localhost:' + PORT + '/api/health');
     });
   } catch (err) {
-    console.error('Database connect holo na:', err.message);
+    console.error('Database connection failed:', err.message);
     console.error('Check koro: SQL Server cholche kina, .env er DB_USER / DB_PASSWORD thik kina.');
     process.exit(1);
   }

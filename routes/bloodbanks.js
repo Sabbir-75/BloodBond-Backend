@@ -49,7 +49,7 @@ router.get('/', auth, async (req, res) => {
     res.json(groupBanks(result.recordset));
   } catch (err) {
     console.error('Blood banks error:', err.message);
-    res.status(500).json({ message: 'Blood bank list ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the blood bank list.' });
   }
 });
 
@@ -63,7 +63,7 @@ router.get('/admin', auth, requireRole('Admin'), async (req, res) => {
     res.json(groupBanks(result.recordset));
   } catch (err) {
     console.error('Admin blood banks error:', err.message);
-    res.status(500).json({ message: 'Blood bank list ana gelo na.' });
+    res.status(500).json({ message: 'Could not load the blood bank list.' });
   }
 });
 
@@ -71,14 +71,14 @@ router.get('/admin', auth, requireRole('Admin'), async (req, res) => {
 router.post('/', auth, requireRole('Admin'), async (req, res) => {
   const { bankName, email, phone, division, district, upazila, address, bloodGroup, units } = req.body;
   if (!bankName || !bankName.trim()) {
-    return res.status(400).json({ message: 'Bank name lagbe.' });
+    return res.status(400).json({ message: 'Bank name is required.' });
   }
   if (!BLOOD_GROUPS.includes(bloodGroup)) {
-    return res.status(400).json({ message: 'Blood group thik na.' });
+    return res.status(400).json({ message: 'Blood group is not valid.' });
   }
   const unitsNum = Number(units);
   if (!Number.isInteger(unitsNum) || unitsNum < 0) {
-    return res.status(400).json({ message: 'Units 0 ba tar beshi hote hobe.' });
+    return res.status(400).json({ message: 'Units must be 0 or more.' });
   }
   try {
     const pool = await getPool();
@@ -88,7 +88,7 @@ router.post('/', auth, requireRole('Admin'), async (req, res) => {
         .input('Phone', sql.NVarChar(20), phone.trim())
         .query('SELECT BankID FROM BloodBanks WHERE Phone = @Phone AND Phone IS NOT NULL AND Phone <> \'\'');
       if (dup.recordset.length > 0) {
-        return res.status(400).json({ message: 'Ei phone number-er bank age theke ache.' });
+        return res.status(400).json({ message: 'A bank with this phone number already exists.' });
       }
     }
     // sp_AddBloodBank (Step 1, 06) - bank + stock, transaction-er vitore.
@@ -103,7 +103,7 @@ router.post('/', auth, requireRole('Admin'), async (req, res) => {
       .input('BloodGroup', sql.NVarChar(3), bloodGroup)
       .input('Units', sql.Int, unitsNum)
       .execute('sp_AddBloodBank');
-    res.json({ message: 'Blood bank add hoyeche.', bankId: result.recordset[0].BankID });
+    res.json({ message: 'Blood bank added.', bankId: result.recordset[0].BankID });
   } catch (err) {
     console.error('Add blood bank error:', err.message);
     res.status(400).json({ message: err.message || 'Blood bank add holo na.' });
@@ -114,7 +114,7 @@ router.post('/', auth, requireRole('Admin'), async (req, res) => {
 router.put('/:id', auth, requireRole('Admin'), async (req, res) => {
   const { bankName, email, phone, division, district, upazila, address } = req.body;
   if (!bankName || !bankName.trim()) {
-    return res.status(400).json({ message: 'Bank name lagbe.' });
+    return res.status(400).json({ message: 'Bank name is required.' });
   }
   try {
     const pool = await getPool();
@@ -128,10 +128,10 @@ router.put('/:id', auth, requireRole('Admin'), async (req, res) => {
       .input('Upazila', sql.NVarChar(100), upazila || null)
       .input('Address', sql.NVarChar(200), address || null)
       .execute('sp_UpdateBloodBank');
-    res.json({ message: 'Blood bank update hoyeche.' });
+    res.json({ message: 'Blood bank updated.' });
   } catch (err) {
     console.error('Update blood bank error:', err.message);
-    res.status(500).json({ message: 'Blood bank update holo na.' });
+    res.status(500).json({ message: 'Could not update the blood bank.' });
   }
 });
 
@@ -140,11 +140,11 @@ router.put('/:id', auth, requireRole('Admin'), async (req, res) => {
 router.put('/:id/stock', auth, requireRole('Admin'), async (req, res) => {
   const { bloodGroup, units } = req.body;
   if (!BLOOD_GROUPS.includes(bloodGroup)) {
-    return res.status(400).json({ message: 'Blood group thik na.' });
+    return res.status(400).json({ message: 'Blood group is not valid.' });
   }
   const unitsNum = Number(units);
   if (!Number.isInteger(unitsNum) || unitsNum < 0) {
-    return res.status(400).json({ message: 'Units 0 ba tar beshi hote hobe.' });
+    return res.status(400).json({ message: 'Units must be 0 or more.' });
   }
   try {
     const pool = await getPool();
@@ -153,10 +153,10 @@ router.put('/:id/stock', auth, requireRole('Admin'), async (req, res) => {
       .input('BloodGroup', sql.NVarChar(3), bloodGroup)
       .input('Units', sql.Int, unitsNum)
       .execute('sp_SetBloodBankStock');
-    res.json({ message: 'Stock update hoyeche.' });
+    res.json({ message: 'Stock updated.' });
   } catch (err) {
     console.error('Blood bank stock error:', err.message);
-    res.status(500).json({ message: 'Stock update holo na.' });
+    res.status(500).json({ message: 'Could not update the stock.' });
   }
 });
 
