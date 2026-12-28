@@ -42,7 +42,7 @@ router.get('/donors', async (req, res) => {
   try {
     const pool = await getPool();
     const result = await pool.request().query(
-      'SELECT d.DonorID, u.FullName, u.Phone, u.Email, u.Occupation, ' +
+      'SELECT d.DonorID, u.FullName, u.Phone, u.Email, u.Occupation, u.ProfilePhoto, ' +
       'u.Division, u.District, u.Upazila, u.Status AS UserStatus, ' +
       'd.BloodGroup, d.AvailabilityStatus, d.LastDonationDate, ' +
       'dbo.fn_GetNextEligibleDate(d.DonorID) AS NextEligibleDate, ' +
