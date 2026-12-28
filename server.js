@@ -18,6 +18,7 @@ const bloodBankRoutes = require('./routes/bloodbanks');
 const profileRoutes = require('./routes/profile');
 const teamRoutes = require('./routes/team');
 const eventRoutes = require('./routes/events');
+const contactRoutes = require('./routes/contact');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -45,6 +46,7 @@ app.use('/api/bloodbanks', bloodBankRoutes); // blood banks (login lagbe)
 app.use('/api/profile', profileRoutes);  // nijer profile + chobi + password
 app.use('/api/team', teamRoutes);        // team members (GET public, baki Admin)
 app.use('/api/events', eventRoutes);     // events (GET public, writes Admin only)
+app.use('/api/contact', contactRoutes);  // contact messages (POST public, read Admin only)
 
 // Unknown URL - clear 404 message instead of an HTML page.
 app.use((req, res) => {
