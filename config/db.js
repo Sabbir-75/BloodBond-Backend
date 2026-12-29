@@ -9,8 +9,9 @@ const sql = require('mssql');
 require('dotenv').config();
 
 // SQL Server connection settings.
-// Local PC (localhost): encrypt false, trust the local certificate.
-// Hosted database (Azure SQL): encryption is required, real certificate.
+// Local PC (localhost): plain connection, trust the local certificate.
+// Hosted database (Somee / Azure): encrypted connection; trust the
+// server certificate because shared hosting uses its own certificate.
 const server = process.env.DB_SERVER || 'localhost';
 const isLocalhost = server === 'localhost' || server === '127.0.0.1';
 const config = {
@@ -20,7 +21,7 @@ const config = {
   database: process.env.DB_NAME || 'BloodBond',
   options: {
     encrypt: !isLocalhost,
-    trustServerCertificate: isLocalhost,
+    trustServerCertificate: true,
   },
 };
 
